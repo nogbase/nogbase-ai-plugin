@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ae.nogbase/real-estate",
+  "title": "Nogbase Real Estate",
+  "description": "Dubai & UAE real estate: off-plan developer inventory, units, payment plans and CRM records.",
+  "version": "0.1.0",
+  "websiteUrl": "https://nogbase.ae/mcp",
+  "repository": {
+    "url": "https://github.com/nogbase/nogbase-ai-plugin",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://nogbase.ae/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.nogbase.ae/mcp"
+    }
+  ]
+}

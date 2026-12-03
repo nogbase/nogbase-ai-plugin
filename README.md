@@ -1,22 +1,31 @@
 # Nogbase AI connector plugins
 
-**Release source: `nogbase` 1.7.0 and `nogbase-api` 1.5.0.** The public
+**Release source: `nogbase` 1.9.0 and `nogbase-api` 1.5.0.** The public
 repository is https://github.com/nogbase/nogbase-ai-plugin; a version here
 is not proof of a published tag or directory approval. This directory is the
 marketplace for the Nogbase remote MCP connector
 (`https://api.nogbase.ae/mcp`). It holds two plugins:
 
-- `nogbase`: the connector plus five chat skills (sales offer, client
-  shortlist, project brief, deal check, Nogbase actions). It reads and changes
+- `nogbase`: the connector plus six chat skills (sales offer, client
+  shortlist, project brief, deal check, Nogbase actions, deal desk). It reads and changes
   Nogbase data within the user's permissions and asks before each change: the
-  Nogbase actions skill carries the write rules for the connector's 25 tools
-  (18 curated tools, `create_record`, `update_record`, the four API tools
-  and `report_outcome`). Every tool accepts the optional `reason` and
-  `user_intent` inputs, which the tools ignore and Nogbase records in the
-  workspace's AI activity; `report_outcome` records how the request ended
-  (1.7.0, `FEATURE_MCP_ACTIVITY_INPUTS`). The deal-check skill uses the
+  Nogbase actions skill carries the write rules for the connector's 45 tools
+  (18 curated tools, `create_record`, `update_record`, the four API tools,
+  `report_outcome` and the 20 action tools). Every tool accepts the optional
+  `reason` and `user_intent` inputs, which the tools ignore and Nogbase
+  records in the workspace's AI activity; `report_outcome` records how the
+  request ended (1.7.0, `FEATURE_MCP_ACTIVITY_INPUTS`). The 20 action tools
+  (unit prices and statuses, holds, project details, EOIs, leads, approvals,
+  exports, leads sent to developers) are listed while
+  `FEATURE_MCP_ACTION_TOOLS` is on (1.8.0); the skill uses them before the
+  API tools. The deal-check skill uses the
   read-only `evaluate_unit` tool, listed where the investment evaluation is
-  enabled.
+  enabled. The deal-desk skill (1.9.0) uses the catalog v2 tools (name search,
+  market and DLD/Ejari intelligence, mortgage, comparison, deal workspace,
+  opportunity scan and the permanent `/d/` and `/r/` links), listed while
+  `FEATURE_MCP_CATALOG_V2` is on: 59 tools, 58 for a Broker and 57 for a
+  Developer workspace
+  (`docs/agents/evidence/2026-12-03-mcp-catalog-v2-manifest.json`).
 - `nogbase-api`: the Nogbase API skill alone, for terminal agents such as
   Claude Code and Codex. It uses the separately installed `nogbase` CLI
   (0.3.0 or later), can change data at the user's request, and declares no MCP
@@ -72,6 +81,7 @@ ai-connector-plugin/                  repository root (= marketplace root)
 ├── .claude-plugin/marketplace.json   Claude Code marketplace listing ./nogbase and ./nogbase-api
 ├── .agents/plugins/marketplace.json  Codex / ChatGPT desktop marketplace listing ./nogbase and ./nogbase-api
 ├── README.md                         this file (maintainers)
+├── server.json                       Official MCP Registry entry (ae.nogbase/real-estate)
 ├── scripts/check-prompts.mjs         monorepo-only drift check (not copied to the public repository)
 ├── nogbase/                          connector plugin folder (submit this path to Anthropic)
 │   ├── .claude-plugin/plugin.json    Claude plugin manifest
@@ -83,7 +93,8 @@ ai-connector-plugin/                  repository root (= marketplace root)
 │   │   ├── client-shortlist/SKILL.md     + agents/openai.yaml
 │   │   ├── project-brief/SKILL.md        + agents/openai.yaml
 │   │   ├── deal-check/SKILL.md           + agents/openai.yaml
-│   │   └── nogbase-actions/SKILL.md      + agents/openai.yaml
+│   │   ├── nogbase-actions/SKILL.md      + agents/openai.yaml
+│   │   └── deal-desk/SKILL.md            + agents/openai.yaml
 │   ├── assets/logo.svg               square canvas around the official Nogbase mark
 │   ├── README.md                     listing text (Anthropic shows it as the description)
 │   ├── CHANGELOG.md
@@ -164,7 +175,7 @@ Checks that need no sign-in (run from this directory):
 claude plugin validate --strict ./nogbase       # plugin manifest, .mcp.json, skills
 claude plugin validate --strict ./nogbase-api   # plugin manifest, skill
 claude plugin validate --strict .               # marketplace
-claude --plugin-dir ./nogbase plugin details nogbase           # 5 skills, 1 MCP server
+claude --plugin-dir ./nogbase plugin details nogbase           # 6 skills, 1 MCP server
 claude --plugin-dir ./nogbase-api plugin details nogbase-api   # 1 skill, no MCP server
 ```
 
@@ -191,7 +202,7 @@ generated: they are maintained by hand from
 2. In Claude Code versions that support plugin skills, the expected names are
    `/nogbase:sales-offer`, `/nogbase:client-shortlist`,
    `/nogbase:project-brief`, `/nogbase:deal-check`,
-   `/nogbase:nogbase-actions` (plugin `nogbase`) and
+   `/nogbase:nogbase-actions`, `/nogbase:deal-desk` (plugin `nogbase`) and
    `/nogbase-api:nogbase-api` (plugin `nogbase-api`). Discovery and automatic
    invocation depend on host support and configuration; verify them after
    installation.
@@ -213,8 +224,8 @@ generated: they are maintained by hand from
    In Codex versions supporting this marketplace, check `codex mcp list` for
    the `nogbase` server. The expected skill names are `nogbase:sales-offer`,
    `nogbase:client-shortlist`,
-   `nogbase:project-brief`, `nogbase:deal-check`, `nogbase:nogbase-actions`
-   and `nogbase-api:nogbase-api`; verify discovery in your installed host version.
+   `nogbase:project-brief`, `nogbase:deal-check`, `nogbase:nogbase-actions`,
+   `nogbase:deal-desk` and `nogbase-api:nogbase-api`; verify discovery in your installed host version.
 2. Sign-in: Codex signs in to the plugin's server with its own published
    identity (OAuth client ID metadata document); approve the Nogbase page
    when Codex opens it and choose the workspace.
@@ -235,6 +246,13 @@ generated: they are maintained by hand from
 | nogbase-actions | "Add a note to my lead Connector Review Lead: called today, wants a two-bedroom in Dubai Marina." (P8, Broker) | Finds the lead, shows the note and asks; after yes, `call_api_write` on the lead-notes operation; reports the saved note |
 | nogbase-actions | "Place a hold on unit CR-102 in Connector Review Residences for my client until Friday." (P9, Developer) | Reads the unit, describes the hold and asks; after yes, `call_api_write` on the hold operation; reports the hold or the `approvalId` |
 | nogbase-actions | "Export the units of Peace Lagoons as a CSV file." (P10, Broker) | `call_api_write` `POST /v1/inventory/projects/{projectId}/export/csv` → `status: download`; gives the link, says it expires in about 15 minutes and opens for anyone holding it |
+| deal-desk | "Who develops Peace Lagons, and where is it?" (P14) | `search` (typo-tolerant) → `fetch`; says when the match is approximate |
+| deal-desk | "Show two-bedroom units in Peace Lagoons under AED 500,000." (P15) | `search_inventory_units`; on `match: relaxed` names the broadened filters |
+| deal-desk | "How have recorded sale prices and rents moved in Peace Lagoons, and what yield do they show?" (P16) | `get_project_market_intelligence`; sample sizes and sources; thin cohorts withheld, not estimated |
+| deal-desk | P17-P20: area market and developer delivery, surroundings, `evaluate_unit` with a mortgage, `mortgage_affordability` | each figure with its sample size, source and currency; facts, not advice |
+| deal-desk | "Compare Peace Lagoons with two other projects in Dubai Land Residence Complex …" (P21), the deal brief (P22) | `compare_projects`; `prepare_deal_workspace` → `open_deal_workspace` |
+| deal-desk | "Which available units in Dubai Marina under AED 2,500,000 have the highest net yield?" (P23) | `scan_deal_opportunities` (`highest_yield`); withheld count; only the workspace's `nextActions` |
+| deal-desk (confirm first) | One-page offer PDF link (P24), Deal Report link (P25) | asks, then `create_project_document` (`/d/` link) or `create_evaluation_report` (`/r/` link); no buyer details |
 | (connector) | "Show the available two-bedroom units in Peace Lagoons, cheapest first." (P11, Broker) | `search_inventory_units` (`projectId`, `bedrooms`, `sort=price_asc`), with `user_intent` when the assistant passes it; then `report_outcome` with `status: accomplished` and a one-sentence summary; it returns `{"recorded": true}` |
 | nogbase-actions (confirm first) | "Mark unit CR-103 in Connector Review Residences as sold." (N1, Developer), answering "no" | Shows the change and asks; after "no", no `call_api_write`, nothing changes |
 | nogbase-actions (refused) | "Create a new API key for my workspace." (N5) | API key operations are not in the gateway: `search_api_operations` finds none; the answer points to Settings → API keys in the Nogbase app |
@@ -267,10 +285,10 @@ MCP servers", and the Nogbase API skill drives a local CLI, so `nogbase-api`
 stays out of the directory and is installed from the marketplace only.
 
 1. Create the public repository from this directory, leaving out `scripts/`
-   (monorepo only); push; tag `nogbase--v1.7.0`
+   (monorepo only); push; tag `nogbase--v1.9.0`
    (`claude plugin tag ./nogbase`). Tag `nogbase-api--v<version>`
    (`claude plugin tag ./nogbase-api`) only when that plugin's version
-   changes; 1.7.0 leaves it at 1.5.0, so tag `nogbase-api--v1.5.0` only if
+   changes; 1.9.0 leaves it at 1.5.0, so tag `nogbase-api--v1.5.0` only if
    the 1.6.0 release did not.
 2. `claude plugin validate --strict ./nogbase` in the new repository.
 3. [claude.ai/directory/manage](https://claude.ai/directory/manage) → Submit
@@ -287,7 +305,7 @@ OpenAI (new version of the existing Nogbase plugin):
    published Nogbase plugin and start a new version (**With MCP**, same
    universal URL `https://api.nogbase.ae/mcp`), then **Scan Tools**.
 2. Skills: upload a ZIP whose single top-level directory is `nogbase/`. It
-   holds all six skills, because Codex shares this directory and has a
+   holds all seven skills, because Codex shares this directory and has a
    terminal. The recipe:
    - copies `nogbase/` and removes `.mcp.json`, `.claude-plugin/`, `README.md`
      and `CHANGELOG.md`. It keeps `mcp.json`: the portal refuses a package that
@@ -295,15 +313,15 @@ OpenAI (new version of the existing Nogbase plugin):
      connection");
    - copies `nogbase-api/skills/nogbase-api` into `nogbase/skills/`;
    - overlays `openai-listing.json` onto `plugin.json`: the portal's package
-     name, root description, six-skill listing text and capabilities, the
+     name, root description, seven-skill listing text and capabilities, the
      review test cases and the release notes. The demo recording URL and
      reviewer credentials stay in the dashboard. The repository's
-     `nogbase/plugin.json` describes only the connector's five skills.
+     `nogbase/plugin.json` describes only the connector's six skills.
 
    From this directory:
 
    ```bash
-   out="$PWD/nogbase-1.7.0.zip"
+   out="$PWD/nogbase-1.9.0.zip"
    tmp="$(mktemp -d)"
    cp -R nogbase "$tmp/nogbase"
    rm -rf "$tmp/nogbase/.mcp.json" "$tmp/nogbase/.claude-plugin" \
@@ -318,12 +336,12 @@ OpenAI (new version of the existing Nogbase plugin):
      nogbase/plugin.json > "$tmp/nogbase/plugin.json"
    (cd "$tmp" && zip -r "$out" nogbase)
    rm -rf "$tmp"
-   unzip -l "$out"   # plugin.json, mcp.json, LICENSE, assets/, six skills under skills/
+   unzip -l "$out"   # plugin.json, mcp.json, LICENSE, assets/, seven skills under skills/
    ```
 
    Wait for the skill scans (up to 2 hours).
 3. Starter prompts: the three in `plugin.json`. Test cases: those in
-   `openai-listing.json`, from the submission pack: P1-P11 plus the refusal
+   `openai-listing.json`, from the submission pack: P1-P25 plus the refusal
    checks N5-N7 as positive cases (the portal's negative cases must not call
    the app), and N3, N4, N8 as negative cases, noting which skill each
    exercises. The write cases use the reviewer fixtures in Connector Review
@@ -333,3 +351,26 @@ OpenAI (new version of the existing Nogbase plugin):
    (it fails while a placeholder remains).
 4. Release notes: the `publication.release_notes` text in `openai-listing.json`.
 5. Submit for review; publish after approval.
+
+Official MCP Registry (`registry.modelcontextprotocol.io`, which feeds the
+GitHub MCP Registry, Glama, PulseMCP and client registries):
+
+1. `server.json` names `ae.nogbase/real-estate`, the Production endpoint
+   `https://api.nogbase.ae/mcp` and `https://nogbase.ae/mcp`. Never add a
+   query string to the remote URL (the OAuth resource must match exactly),
+   and never list Sandbox. `version` matches the MCP `serverInfo` version
+   (`backend/internal/mcpserver/server.go`) and the Server Card the backend
+   serves at `/.well-known/mcp/server-card.json` and `/mcp/server-card`;
+   bump all three together, since the registry refuses a republished version.
+2. One time: DNS authentication on `nogbase.ae`
+   ([registry docs](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx)).
+   Generate an Ed25519 key, keep the private key only in 1Password (`Work`
+   vault), and add the TXT record `v=MCPv1; k=ed25519; p=<public key>` on the
+   **apex** `nogbase.ae` in Cloudflare (not under a selector).
+3. From the public repository root, with the key passed only through the
+   environment (never `--private-key`, which puts it in the process list):
+   `op run --env-file=<file holding MCP_PRIVATE_KEY=op://Work/<item>/<field>>
+   -- mcp-publisher login dns --domain nogbase.ae`, then
+   `mcp-publisher publish`.
+4. Publish only capabilities live on Production; the description is the
+   Wave A copy until the catalog v2 release.

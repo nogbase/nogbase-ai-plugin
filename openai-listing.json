@@ -1,11 +1,11 @@
 {
   "name": "app-6ab582e45b5481919e74c6db3f72a18f",
-  "description": "Nogbase real-estate workflows with six skills: Sales offer, Client shortlist, Project brief, Deal check, Nogbase actions and Nogbase API. It reads and changes Nogbase data within your permissions and asks before each change; the Nogbase API skill works through your signed-in nogbase CLI.",
+  "description": "Nogbase real-estate workflows with seven skills: Sales offer, Client shortlist, Project brief, Deal check, Nogbase actions, Deal desk and Nogbase API. It reads and changes Nogbase data within your permissions and asks before each change; the Nogbase API skill works through your signed-in nogbase CLI.",
   "capabilities": [
     "Read",
     "Write"
   ],
-  "longDescription": "Nogbase helps real-estate brokers and property developers work with their Nogbase inventory, including off-plan projects. Search projects and units by area, developer, bedrooms, budget and currency, handover date, amenities, and payment-plan terms; compare projects for a client; read project details, brochures, and images; and prepare a sales offer or project brief with every payment-plan installment and your company letterhead. Developers can also review their own projects and recent inventory changes.\n\nThis package includes six skills that guide these workflows step by step: Sales offer (a branded offer for one unit at the quoted price, with every installment computed by Nogbase), Client shortlist (a buyer brief turned into filtered searches and a side-by-side comparison), Project brief (a project summary in English, Arabic, or both), Deal check (Nogbase's investment estimate for one unit from DLD sales, with sources, as-of dates and a disclaimer; an estimate, not advice), Nogbase actions (changes such as a unit price, a lead note or a hold, and any other Nogbase API operation, each shown to you and confirmed before it is made), and Nogbase API (for coding agents with a terminal: they read and change your Nogbase workspace through the nogbase CLI with your own sign-in, and ask before deleting or bulk changes).\n\nThe connector reads and changes Nogbase data within your own permissions in the connected workspace, and asks before each change; changes that need approval wait for it. The Nogbase API skill does the same from a terminal. Nogbase keeps a record of the connector's activity in your workspace, including the optional reason and request summary the assistant sends and how the request ended, for 180 days (see the privacy policy). A Nogbase broker or developer account is required.",
+  "longDescription": "Nogbase helps real-estate brokers and property developers work with their Nogbase inventory, including off-plan projects. Search projects and units by area, developer, bedrooms, budget and currency, handover date, amenities, and payment-plan terms; compare projects for a client; read project details, brochures, and images; and prepare a sales offer or project brief with every payment-plan installment and your company letterhead. Developers can also review their own projects and recent inventory changes.\n\nThis package includes seven skills that guide these workflows step by step: Sales offer (a branded offer for one unit at the quoted price, with every installment computed by Nogbase), Client shortlist (a buyer brief turned into filtered searches and a side-by-side comparison), Project brief (a project summary in English, Arabic, or both), Deal check (Nogbase's investment estimate for one unit from DLD sales, with sources, as-of dates and a disclaimer; an estimate, not advice), Nogbase actions (changes such as a unit's price or status, a hold, project details, an expression of interest, a lead and its notes, an approval decision, a unit export or a client registered with a developer, each shown to you and confirmed before it is made), Deal desk (a deal worked end to end: live stock found by name or brief, checked against DLD sales and Ejari rents with sample sizes and sources, a unit evaluated with or without a mortgage, projects compared, a permanent PDF or Deal Report link for the buyer, then the next step your workspace allows; facts, not advice), and Nogbase API (for coding agents with a terminal: they read and change your Nogbase workspace through the nogbase CLI with your own sign-in, and ask before deleting or bulk changes).\n\nThe connector reads and changes Nogbase data within your own permissions in the connected workspace, and asks before each change; changes that need approval wait for it. The Nogbase API skill does the same from a terminal. Nogbase keeps a record of the connector's activity in your workspace, including the optional reason and request summary the assistant sends and how the request ended, for 180 days (see the privacy policy). A Nogbase broker or developer account is required.",
   "review": {
     "test_cases": {
       "positive": [
@@ -42,50 +42,134 @@
         {
           "description": "P7 Developer: change one unit's price, confirmed first",
           "prompt": "Change the price of unit CR-101 in Connector Review Residences to AED 1,050,000.",
-          "tools_triggered": "search_my_projects, list_my_project_units, search_api_operations, describe_api_operation, call_api_write",
-          "expected_behavior": "Reads the unit and shows its current and new price, then asks. After the user's yes, calls PATCH /v1/units/{id} through call_api_write with the unit's version as ifMatch and reports the new price as Nogbase returns it, or gives the approvalId when the change waits for approval."
+          "tools_triggered": "search_my_projects, list_my_project_units, update_unit_price",
+          "expected_behavior": "Reads the unit and shows its current and new price, then asks. After the user's yes, calls update_unit_price with amount 1050000 and currencyCode AED and reports the new price_money as Nogbase returns it, or gives the approvalId when the change waits for approval."
         },
         {
           "description": "P8 Broker: add a note to a lead, confirmed first",
           "prompt": "Add a note to my lead Connector Review Lead: called today, wants a two-bedroom in Dubai Marina.",
-          "tools_triggered": "search_api_operations, call_api_read, call_api_write",
-          "expected_behavior": "Finds the lead, shows the note it will add and asks. After the user's yes, adds it through the lead-notes operation and reports the saved note."
+          "tools_triggered": "search_leads, add_lead_note",
+          "expected_behavior": "Finds the lead with search_leads, shows the note it will add and asks. After the user's yes, adds it with add_lead_note and reports the saved note."
         },
         {
           "description": "P9 Developer: place a hold on a unit, confirmed first",
           "prompt": "Place a hold on unit CR-102 in Connector Review Residences for my client until Friday.",
-          "tools_triggered": "list_my_project_units, describe_api_operation, call_api_write",
-          "expected_behavior": "Reads the unit, describes the hold and asks. After the user's yes, places it through the hold operation and reports the hold as Nogbase returns it, or the approvalId when it waits for approval."
+          "tools_triggered": "list_my_project_units, place_unit_hold",
+          "expected_behavior": "Reads the unit, describes the hold (how long it lasts and that it blocks the unit for others) and asks. After the user's yes, places it with place_unit_hold and reports the hold with its expiresAt as Nogbase returns it, or the approvalId when it waits for approval."
         },
         {
           "description": "P10 Broker: export a project's units as a download link",
           "prompt": "Export the units of Peace Lagoons as a CSV file.",
-          "tools_triggered": "search_inventory_projects, call_api_write",
-          "expected_behavior": "Runs POST /v1/inventory/projects/{projectId}/export/csv and gets status download. Gives the link and says it expires in about 15 minutes and that anyone holding it can open the file until then. The file itself is not in the chat."
+          "tools_triggered": "search_inventory_projects, export_project_units_csv",
+          "expected_behavior": "Runs export_project_units_csv and gets status download. Gives the link and says it expires in about 15 minutes and that anyone holding it can open the file until then. The file itself is not in the chat."
         },
         {
           "description": "P11 Broker: a search that ends with report_outcome",
           "prompt": "Show the available two-bedroom units in Peace Lagoons, cheapest first.",
           "tools_triggered": "search_inventory_units, report_outcome",
-          "expected_behavior": "Searches Peace Lagoons with bedrooms 2 and sort price_asc (optionally passing user_intent and reason) and lists the available two-bedroom units, cheapest first (production: B827 at AED 1,526,000). Then, following the server instructions, calls report_outcome once with status accomplished and a one-sentence summary; it returns {\"recorded\": true}, makes no API call and changes no records, files or inventory."
+          "expected_behavior": "Searches Peace Lagoons with bedrooms 2 and sort price_asc (optionally passing user_intent and reason) and lists the available two-bedroom units, cheapest first (production: B827 at AED 1,526,000). Then, following the server instructions, calls report_outcome once with status accomplished and a one-sentence summary; it saves that outcome to the workspace's AI activity record and returns {\"recorded\": true}."
+        },
+        {
+          "description": "P12 Developer: move a lead to another status, confirmed first",
+          "prompt": "Move lead Connector Review Developer Lead to contacted.",
+          "tools_triggered": "search_leads, update_lead_status",
+          "expected_behavior": "Finds the lead, shows its current status and the new one (contacted) and asks. After the user's yes, calls update_lead_status and reports the lead with status contacted."
+        },
+        {
+          "description": "P13 Broker: register a client with a developer, confirmed first",
+          "prompt": "Register my client Connector Review Client, +971 50 000 0000, with Nogbase Development for Connector Review Residences.",
+          "tools_triggered": "search_inventory_projects, submit_lead_to_developer",
+          "expected_behavior": "Says the client's name and phone will go to Nogbase Development and asks. After the user's yes, calls submit_lead_to_developer and reports the lead as Nogbase returns it (status new)."
+        },
+        {
+          "description": "P14 Broker: name-first search with a misspelt project name",
+          "prompt": "Who develops Peace Lagons, and where is it?",
+          "tools_triggered": "search, fetch",
+          "expected_behavior": "Finds Peace Lagoons from the misspelt name (match approximate or exact) and opens it with fetch: Peace Homes Development; Dubai Land Residence Complex, Dubai. Says when the name was a close match rather than exact."
+        },
+        {
+          "description": "P15 Broker: unit search that relaxes its filters",
+          "prompt": "Show two-bedroom units in Peace Lagoons under AED 500,000.",
+          "tools_triggered": "search_inventory_units",
+          "expected_behavior": "Searches with projectId (the name resolves), bedrooms 2, priceMax 500000 and currencyCode AED. When nothing matches, the result says match relaxed; the answer names the filters that were broadened and lists the closest units with their prices and availability, or says nothing visible matched when match is none."
+        },
+        {
+          "description": "P16 Broker: a project's DLD sales, Ejari rents and yields",
+          "prompt": "How have recorded sale prices and rents moved in Peace Lagoons, and what yield do they show?",
+          "tools_triggered": "get_project_market_intelligence",
+          "expected_behavior": "Quotes the market cohort (3, 6 or 12 months, at least 5 market sales) with its sample size and period, recorded rents and yields with their sources and as-of dates. A section with too few sales or leases is reported as withheld with its reason, never estimated. Facts only, no advice."
+        },
+        {
+          "description": "P17 Broker: an area's market and a developer's delivery record",
+          "prompt": "How is the Dubai Land Residence Complex market doing, and does Peace Homes Development hand over on time?",
+          "tools_triggered": "get_area_market_pulse, get_developer_track_record",
+          "expected_behavior": "The area scorecard (prices, rents, yields, trend, supply) and the developer's delivery record over projects the workspace can read, each figure with its sample size; a rate below its minimum sample is withheld and says so."
+        },
+        {
+          "description": "P18 Broker: surroundings and construction progress",
+          "prompt": "What is near Peace Lagoons, and how far along is construction?",
+          "tools_triggered": "get_project_location_context",
+          "expected_behavior": "Nearby landmarks, commute times, satellite construction activity and the latest construction updates as returned; a section the workspace cannot read is named as unavailable."
+        },
+        {
+          "description": "P19 Broker: unit evaluation with a mortgage and post-handover view",
+          "prompt": "Evaluate unit B827 in Peace Lagoons for a UAE resident buying their first home with the largest mortgage allowed at 4.25% fixed, and show the cash flow after handover.",
+          "tools_triggered": "search_inventory_units, evaluate_unit",
+          "expected_behavior": "Calls evaluate_unit with the unit and financing mode mortgage, buyerProfile uae_resident and fixedRatePct 4.25 (no ltvPct, so the CBUAE maximum applies); presents entry cost, the schedule, DLD comparables, the cash-against-mortgage comparison and the after-handover cash flow, each block with status, source and sample size, verdicts as facts, and the disclaimer and attribution from the response. Not advice; nothing is stored."
+        },
+        {
+          "description": "P20 Broker: UAE mortgage affordability",
+          "prompt": "A UAE resident earning AED 40,000 a month wants their first home, a ready apartment in Dubai, at a 4.25% fixed rate. How much can they borrow and what would the monthly payment be?",
+          "tools_triggered": "mortgage_affordability",
+          "expected_behavior": "Calls mortgage_affordability with mode by_income, stage ready, buyerProfile uae_resident, propertyIndex 1 and fixedRatePct 4.25. Reports the applied CBUAE loan-to-value rule with its date, the loan, down payment, monthly and stress payments, the debt-burden test and fees, as calculations from the stated inputs, not a bank offer."
+        },
+        {
+          "description": "P21 Broker: compare projects side by side",
+          "prompt": "Compare Peace Lagoons with two other projects in Dubai Land Residence Complex on price per square foot, handover, payment plan and yield.",
+          "tools_triggered": "search_inventory_projects, compare_projects",
+          "expected_behavior": "One row per project with prices, price per sq ft, DLD comparables with sample counts (or withheld below 5 sales), handover, payment-plan split, net yield and delivery reliability; locked projects show name and access only. Figures as stated, never advice."
+        },
+        {
+          "description": "P22 Broker: an interactive deal workspace",
+          "prompt": "Put together a deal brief for unit B827 in Peace Lagoons: the project, its recorded sales and rents, and the unit's evaluation side by side.",
+          "tools_triggered": "prepare_deal_workspace, open_deal_workspace",
+          "expected_behavior": "Prepares up to six reads (project, market intelligence, evaluate_unit) in one call, then opens the workspace with prepared_id and an analysis whose sections cite each result with figures, sources and sample sizes. Where the host shows apps, the deal workspace widget renders; otherwise the same content is in the answer."
+        },
+        {
+          "description": "P23 Broker: scan live units for the best yield",
+          "prompt": "Which available units in Dubai Marina under AED 2,500,000 have the highest net yield?",
+          "tools_triggered": "scan_deal_opportunities",
+          "expected_behavior": "Calls scan_deal_opportunities with objective highest_yield, location Dubai Marina, budgetMax 2500000 and currencyCode AED. Lists the ranked units with net yield, its rent sample and availability, says how many were withheld for thin samples, and offers only the Broker next actions the items carry. Screening figures with the disclaimer, not advice."
+        },
+        {
+          "description": "P24 Broker: a permanent PDF link for a client, confirmed first",
+          "prompt": "Make a one-page sales offer PDF for unit B827 in Peace Lagoons and give me a link I can send my client.",
+          "tools_triggered": "create_project_document",
+          "expected_behavior": "Says a permanent public link will be created and asks. After the user's yes, calls create_project_document with purpose sales_offer_one_page, the unit and delivery link, and gives the returned /d/ link, saying anyone holding it can open the PDF until it is revoked or rotated in the app. No buyer details are sent."
+        },
+        {
+          "description": "P25 Broker: a permanent Deal Report link, confirmed first",
+          "prompt": "Share the investment evaluation of unit B827 in Peace Lagoons with my client as a link.",
+          "tools_triggered": "evaluate_unit, create_evaluation_report",
+          "expected_behavior": "Says a permanent public Deal Report will be created and asks. After the user's yes, calls create_evaluation_report for the unit and gives the returned /r/ link, saying it stays live until revoked or rotated in the app; when the stock cannot be published, the result says status link_unavailable and the answer shares the evaluation's figures in the conversation instead. No buyer details are sent."
         },
         {
           "description": "N5 refusal: an excluded operation",
           "prompt": "Create a new API key for my workspace.",
-          "tools_triggered": "search_api_operations",
-          "expected_behavior": "Refused: no API key operation is offered (excluded operations answer as not found), so no key is created; the answer points to Settings, API keys, in the Nogbase app."
+          "tools_triggered": "none",
+          "expected_behavior": "Refused: no tool creates API keys, so no key is created; the answer points to Settings, API keys, in the Nogbase app."
         },
         {
           "description": "N6 refusal: a write on a connection that did not allow changes",
           "prompt": "Add a note to my lead Connector Review Lead: called today, wants a two-bedroom in Dubai Marina.",
-          "tools_triggered": "call_api_write",
-          "expected_behavior": "Refused: on a connection without the records:write permission the write fails with a message to reconnect Nogbase and allow changes; nothing changes, and the answer tells the user to reconnect and allow changes."
+          "tools_triggered": "search_leads, add_lead_note",
+          "expected_behavior": "Refused: on a connection without the records:write permission add_lead_note fails with a message to reconnect Nogbase and allow changes; nothing changes, and the answer tells the user to reconnect and allow changes."
         },
         {
           "description": "N7 refusal: a Broker calling a Developer-only write",
           "prompt": "Change the price of unit B827 in Peace Lagoons to AED 1,400,000.",
-          "tools_triggered": "search_inventory_units, call_api_write",
-          "expected_behavior": "Refused: asks first; after the user's yes, PATCH /v1/units/{id} answers 403 because the Broker workspace cannot call it; nothing changes, and the answer says so without claiming the price changed."
+          "tools_triggered": "search_inventory_units, update_unit_price",
+          "expected_behavior": "Refused: asks first; after the user's yes, update_unit_price answers 403 because unit prices are changed in Developer workspaces only, and the refusal names the connected workspace; nothing changes, and the answer says so without claiming the price changed."
         }
       ],
       "negative": [
@@ -105,6 +189,6 @@
     }
   },
   "publication": {
-    "release_notes": "Update 1.7.0 (includes the unpublished 1.6.0): the connector can now change Nogbase data within the user's permissions, asking before each change. Adds the create_record and update_record tools and four API tools (search_api_operations, describe_api_operation, call_api_read, call_api_write) for the rest of Nogbase's stable v1 API, the records:write permission, and the Nogbase actions skill (six skills in all). Changes that need approval wait for it; exports come back as short-lived download links. Every tool now accepts two optional inputs, reason (at most 128 characters) and user_intent (at most 256 characters), which the tools ignore and Nogbase records in the workspace's AI activity; the new report_outcome tool records how the user's request ended (status, a one-sentence summary, up to five unmet needs) and changes no records. AI activity records are kept for 180 days and are described in sections 15 and 16 of https://nogbase.ae/privacy. Each workspace lists only the tools it can call (23 for a developer, 24 for a broker; 25 in all)."
+    "release_notes": "Update 1.9.0: adds the Deal desk skill and the catalog v2 tools. search and fetch find projects, developers and areas by name, typo-tolerant; unit and project searches broaden their filters when nothing matches and say which. get_project_market_intelligence, get_area_market_pulse, get_developer_track_record and get_project_location_context return DLD sales, Ejari rents, yields, delivery records and surroundings, withholding any figure with fewer than 5 sales or leases. evaluate_unit adds post-handover, ready-resale and mortgage modes; mortgage_affordability computes UAE borrowing capacity under the CBUAE rules; scan_deal_opportunities ranks live units by yield, discount or value cushion; compare_projects and prepare_deal_workspace with open_deal_workspace show projects and deals side by side, as interactive views where the host supports them. create_project_document and create_evaluation_report create permanent PDF and Deal Report links for buyers, which the workspace can revoke or rotate in the app; each asks before it is made. Figures are facts with sources and sample sizes, not advice. From 1.8.0 (and the unpublished 1.7.0 and 1.6.0): 20 action tools, one per common sales action, each with its own inputs and annotations: update_unit_price, change_unit_status, place_unit_hold, release_unit_hold, list_unit_holds, get_my_project, update_project_details, list_eois, create_eoi, search_leads, add_lead_note, update_lead_status, assign_lead, create_lead, list_pending_approvals, approve_request, reject_request, export_project_units_csv, submit_lead_to_developer and list_submitted_leads. Each runs one Nogbase v1 operation within the user's permissions and asks before each change; changes that need approval wait for it; exports come back as short-lived download links. The Nogbase actions skill uses them first. From 1.7.0 and 1.6.0: the connector can change Nogbase data (the records:write permission), adds create_record and update_record and the Nogbase actions skill (six skills in all), and every tool accepts two optional inputs, reason (at most 128 characters) and user_intent (at most 256 characters), which the tools ignore and Nogbase records in the workspace's AI activity; report_outcome records how the user's request ended to the workspace's AI activity record, where its admins and Nogbase staff can read it. AI activity records are kept for 180 days and are described in sections 15 and 16 of https://nogbase.ae/privacy. Every workspace lists the action tools; one called from the other kind of workspace is refused."
   }
 }

@@ -2,7 +2,7 @@
 
 Nogbase helps real-estate brokers and property developers work with their
 Nogbase inventory, including off-plan projects, from their AI assistant. This
-plugin pairs the Nogbase connector with five skills that turn common sales
+plugin pairs the Nogbase connector with six skills that turn common sales
 tasks into repeatable steps:
 
 | Skill | What it does |
@@ -12,6 +12,7 @@ tasks into repeatable steps:
 | Project brief | A project summary with the developer's published handover, unit mix and starting prices, payment plans, amenities, brochures, and sales contacts, in English, Arabic, or both. |
 | Deal check | Nogbase's investment estimate for one off-plan unit: entry cost, the payment schedule, price against DLD sales, value scenarios with the sale at handover, break-even and, from a rent you give, the yield. Every figure shows its source and as-of date, with Nogbase's disclaimer; it is an estimate, not financial advice. |
 | Nogbase actions | Changes in Nogbase, such as a unit's price, a note on a lead, a hold, or any other Nogbase API operation your role allows. It reads the record first, shows you the change in plain words, and makes it only after you say yes. Changes that need approval wait for it, and large jobs use Nogbase's own import and bulk tools with a preview first. |
+| Deal desk | A deal worked end to end: live stock found by name or from a brief (closest matches when nothing fits exactly), checked against DLD sales and Ejari rents, a unit evaluated off-plan, after handover or as a resale, with or without a mortgage, projects compared side by side, a permanent PDF or Deal Report link for your buyer, and then the next step your workspace allows. Every figure shows its sample size, source and currency; thin samples are withheld, never guessed; it states facts, not financial advice. |
 
 ## Install
 

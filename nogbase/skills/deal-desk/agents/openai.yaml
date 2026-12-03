@@ -1,0 +1,11 @@
+interface:
+  display_name: "Deal desk"
+  short_description: "Find, check, compare and share a deal"
+  default_prompt: "Find the three highest-yield two-bedroom units in Dubai Marina under AED 2,500,000, compare them with recent sales and rents, and give me a link I can send my client."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "nogbase"
+      description: "Nogbase remote connector (inventory, market data, evaluation, links and actions)"
+      transport: "streamable_http"
+      url: "https://api.nogbase.ae/mcp"
